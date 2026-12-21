@@ -22,46 +22,56 @@ DPL gives maintainers a way to express two decisions together. They can allow ot
 
 ## Quick start
 
+The [license file](LICENSE) also includes these steps after the terms, so you can refer to them from your checkout.
+
 **Start with a release you have authority to license.** Check prior grants, contributor rights and third-party notices. DPL requires a completed Release Schedule and an explicit acceptance process. Copying a file or adding a badge alone does not apply DPL to a project.
 
 ### 1. Get the license
 
-Save the [DPL 1.2 text](LICENSE) as `LICENSE` in your project root. Keep the text intact. Put your copyright notice and the files you control in the [Release Schedule](#1-release-schedule).
-
-This example uses Python 3 and curl. It verifies a pinned copy before writing and stops if `LICENSE` already exists.
+Run this in your project root with Bash and curl. It downloads `LICENSE` from the Declaude repository’s `main` branch, checks the version heading and leaves any existing license in place.
 
 ```bash
-python3 - <<'PY'
-import hashlib
-import subprocess
-
-revision = "5a2d1048c64f20a7e6852f616e7accd00084ea63"
-url = f"https://api.github.com/repos/a764506248/declaude-license/contents/LICENSE?ref={revision}"
-result = subprocess.run(
-    ["curl", "-fsSL", "--max-time", "30", "-H", "Accept: application/vnd.github.raw+json", url],
-    stdout=subprocess.PIPE,
+(
+  set -eu
+  if [ -e LICENSE ] || [ -L LICENSE ]; then
+    echo "LICENSE already exists. Review it before adopting DPL." >&2
+    exit 1
+  fi
+  tmp=$(mktemp ./.dpl.XXXXXX)
+  trap 'rm "$tmp"' EXIT
+  curl -fsSL --max-time 30 -H 'Accept: application/vnd.github.raw+json' \
+    'https://api.github.com/repos/a764506248/declaude-license/contents/LICENSE?ref=main' -o "$tmp"
+  if [ "$(head -n 1 "$tmp")" != '# Declaude Project License 1.2' ]; then
+    echo "Unexpected version. Check the DPL repository." >&2
+    exit 1
+  fi
+  chmod 644 "$tmp"
+  ln "$tmp" LICENSE
 )
-if result.returncode:
-    raise SystemExit("Download failed. Open the license link above to save a copy.")
-data = result.stdout
-expected = "663a3fd4b049028abd33c0817a2d90bed7d0edc24e3ad65e1ef042fcbf85dfab"
-if hashlib.sha256(data).hexdigest() != expected:
-    raise SystemExit("Download failed verification.")
-try:
-    with open("LICENSE", "xb") as output:
-        output.write(data)
-except FileExistsError:
-    raise SystemExit("LICENSE already exists. Review the current terms first.")
-PY
 ```
 
 ### 2. Identify the release and collect acceptance
 
-Copy the [schedule](#1-release-schedule) into your release documentation. The examples below call it `RELEASE-SCHEDULE.md`. List the covered revision, exclusions, acceptance route and private contact. Show both documents before the recipient [actively accepts](#2-acceptance-example). Complete the [release review](#3-release-approval) before distributing or deploying.
+Keep the DPL text intact. Put your copyright notice in the Release Schedule. Save the following example as `RELEASE-SCHEDULE.md` alongside `LICENSE` in the project adopting DPL. Replace every bracketed field before publishing.
+
+```text
+Copyright (c) [year] [rights holder]
+Project and release: [project name and version]
+Covered revision: [fixed source revision or artifact digest]
+Effective date: [date and time in UTC]
+Included materials: [paths or versioned manifest]
+Exclusions: [third-party files and other excluded materials]
+Terms: DPL 1.2 [permanent link to LICENSE]
+Schedule: [permanent link to this completed schedule]
+Acceptance: [working URL or signature process]
+Private notices: [monitored contact]
+```
+
+Give recipients both documents to read and save. Collect an explicit acceptance for the identified release and record it privately. Complete the signed review under §5 before publishing or deploying. The [adoption kit](#adoption-kit) includes sample acceptance, review and incident forms.
 
 ### 3. Set package metadata
 
-Use the custom identifier `LicenseRef-Declaude-1.2` where supported. Merge the relevant fields into your existing manifest. Inspect the built artifact for the full terms, schedule, notices, acceptance instructions and modification record required by §4.
+Use `LicenseRef-Declaude-1.2` where custom license identifiers are supported. Merge the relevant fields into your existing manifest. Check that the distributed package includes the terms, schedule, notices, acceptance instructions, provenance and modification record required by §4.
 
 **Node.js** · [npm package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#license)
 
@@ -78,7 +88,7 @@ Use the custom identifier `LicenseRef-Declaude-1.2` where supported. Merge the r
 license-file = "LICENSE"
 ```
 
-**Python** · [pyproject.toml](https://packaging.python.org/en/latest/specifications/pyproject-toml/#license-files). Use a build backend that supports PEP 639. Keep any other required notice files in the list.
+**Python** · [pyproject.toml](https://packaging.python.org/en/latest/specifications/pyproject-toml/#license-files). Use a build backend supporting PEP 639 and retain any other required notice files in the list.
 
 ```toml
 [project]
@@ -88,23 +98,40 @@ license-files = ["LICENSE", "RELEASE-SCHEDULE.md"]
 
 ### 4. Link the terms
 
-For a root README, copy this optional badge and schedule link. Adjust the paths to match your release. For a hosted project, display the version and link to both documents in the interface.
+Optional badge and schedule link for a root README
 
 ```markdown
 [![DPL 1.2 license](https://img.shields.io/badge/license-DPL--1.2-d74727.svg)](LICENSE) · [Release Schedule](RELEASE-SCHEDULE.md)
 ```
 
+For a hosted project, publish both files and display the version and links in the interface. This example assumes that both files are served from the root of your site. Adjust the paths and test each link after deployment.
+
+```html
+<footer>
+  <a href="/LICENSE" rel="license">Declaude Project License 1.2</a>
+  <a href="/RELEASE-SCHEDULE.md">Release Schedule</a>
+</footer>
+```
+
 ### 5. Configure crawlers on your own hosts
 
-For a dedicated documentation host covered in full, merge the following group into its root `robots.txt`. On a shared host, scope the paths to the material you control. Check each subdomain separately. Rules on your domain have no effect on GitHub’s repository pages.
+For a host dedicated to the covered project, merge these rules into its root `robots.txt`. On shared hosts, limit the paths to the material you control. Check each subdomain separately. Your website’s rules do not govern GitHub’s repository pages.
 
 The first three names come from [Anthropic’s crawler documentation](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler). The example also includes the two additional names listed by [MITNC](https://github.com/the-shop/mitnc/blob/main/README.md).
 
 ```text
 User-agent: ClaudeBot
+Disallow: /
+
 User-agent: Claude-User
+Disallow: /
+
 User-agent: Claude-SearchBot
+Disallow: /
+
 User-agent: Claude-Web
+Disallow: /
+
 User-agent: anthropic-ai
 Disallow: /
 ```
@@ -234,9 +261,9 @@ DPL 1.2 适用于权利人指定并由接受者明确接受的版本。已按 [D
 
 ### 快速接入
 
-1. 确认你有权授权相应版本，保留第三方声明。使用[下载命令](#1-get-the-license)校验并保存完整的 `LICENSE`。如果已有许可证，请先核对已有授权范围。
-2. 把版权信息、版本、受保护文件和排除项写入[发布清单](#1-release-schedule)，提供[明确接受条款的入口](#2-acceptance-example)，发布前完成[审核](#3-release-approval)。
-3. 按项目类型复制 [npm、Rust 或 Python 配置](#3-set-package-metadata)，检查发布包内的条款、清单及必要声明。可以在 README 添加[协议徽章](#4-link-the-terms)。
+1. 确认你有权授权相应版本，保留第三方声明。在项目根目录运行[下载命令](#1-get-the-license)。命令从 `main` 下载 `LICENSE` 并核对 DPL 1.2 标题，遇到已有文件会停止。
+2. 复制[发布清单模板](#2-identify-the-release-and-collect-acceptance)，填写版权信息、版本、受保护文件和排除项，提供[明确接受条款的入口](#2-acceptance-example)，发布前完成[审核](#3-release-approval)。
+3. 按项目类型复制 [npm、Rust 或 Python 配置](#3-set-package-metadata)，检查发布包内的条款、清单及必要声明。可直接复制 [README 徽章和网站页脚示例](#4-link-the-terms)。
 4. 对自主管理的站点按路径配置[爬虫规则](#5-configure-crawlers-on-your-own-hosts)和访问控制。示例列出 Anthropic 文档说明的三个标识，以及 MITNC 另列的 `Claude-Web` 和 `anthropic-ai`。托管服务应显示版本，并提供协议及清单链接。
 
 ### 限制覆盖哪些场景

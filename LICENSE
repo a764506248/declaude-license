@@ -93,3 +93,123 @@ The Material is provided as is, without warranties to the extent allowed by law.
 ---
 
 **Concept credits** — DPL draws on the exclusion approach of The Shop (MITNC, https://github.com/the-shop/mitnc) and on the workflow and routing concepts of Qxw (NA-STRICT, https://github.com/48ytw4q7zg-sudo/all_license_na). DPL uses its own wording and terms. The referenced documents are provided for context and add no conditions by reference.
+
+---
+
+## Implementation guide for DPL 1.2
+
+The license terms end above. This practical guide is informational. It adds no conditions to sections 1–9.
+
+Use these examples only for a release you have authority to license. Preserve third-party notices and check prior grants. A complete Release Schedule and affirmative acceptance are required under DPL.
+
+### 1. Get the license
+
+Run this in your project root with Bash and curl. It downloads `LICENSE` from the Declaude repository’s `main` branch, checks the version heading and leaves any existing license in place.
+
+```bash
+(
+  set -eu
+  if [ -e LICENSE ] || [ -L LICENSE ]; then
+    echo "LICENSE already exists. Review it before adopting DPL." >&2
+    exit 1
+  fi
+  tmp=$(mktemp ./.dpl.XXXXXX)
+  trap 'rm "$tmp"' EXIT
+  curl -fsSL --max-time 30 -H 'Accept: application/vnd.github.raw+json' \
+    'https://api.github.com/repos/a764506248/declaude-license/contents/LICENSE?ref=main' -o "$tmp"
+  if [ "$(head -n 1 "$tmp")" != '# Declaude Project License 1.2' ]; then
+    echo "Unexpected version. Check the DPL repository." >&2
+    exit 1
+  fi
+  chmod 644 "$tmp"
+  ln "$tmp" LICENSE
+)
+```
+
+### 2. Identify the release and collect acceptance
+
+Keep the DPL text intact. Put your copyright notice in the Release Schedule. Save the following example as `RELEASE-SCHEDULE.md` alongside `LICENSE` in the project adopting DPL. Replace every bracketed field before publishing.
+
+```text
+Copyright (c) [year] [rights holder]
+Project and release: [project name and version]
+Covered revision: [fixed source revision or artifact digest]
+Effective date: [date and time in UTC]
+Included materials: [paths or versioned manifest]
+Exclusions: [third-party files and other excluded materials]
+Terms: DPL 1.2 [permanent link to LICENSE]
+Schedule: [permanent link to this completed schedule]
+Acceptance: [working URL or signature process]
+Private notices: [monitored contact]
+```
+
+Give recipients both documents to read and save. Collect an explicit acceptance for the identified release and record it privately. Complete the signed review under §5 before publishing or deploying. The [adoption kit](https://github.com/a764506248/declaude-license#adoption-kit) includes sample acceptance, review and incident forms.
+
+### 3. Set package metadata
+
+Use `LicenseRef-Declaude-1.2` where custom license identifiers are supported. Merge the relevant fields into your existing manifest. Check that the distributed package includes the terms, schedule, notices, acceptance instructions, provenance and modification record required by §4.
+
+**Node.js** · [npm package.json](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/#license)
+
+```json
+{
+  "license": "SEE LICENSE IN LICENSE"
+}
+```
+
+**Rust** · [Cargo.toml](https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields). Use `license-file` in the package table and omit the `license` key.
+
+```toml
+[package]
+license-file = "LICENSE"
+```
+
+**Python** · [pyproject.toml](https://packaging.python.org/en/latest/specifications/pyproject-toml/#license-files). Use a build backend supporting PEP 639 and retain any other required notice files in the list.
+
+```toml
+[project]
+license = "LicenseRef-Declaude-1.2"
+license-files = ["LICENSE", "RELEASE-SCHEDULE.md"]
+```
+
+### 4. Link the terms
+
+Optional badge and schedule link for a root README
+
+```markdown
+[![DPL 1.2 license](https://img.shields.io/badge/license-DPL--1.2-d74727.svg)](LICENSE) · [Release Schedule](RELEASE-SCHEDULE.md)
+```
+
+For a hosted project, publish both files and display the version and links in the interface. This example assumes that both files are served from the root of your site. Adjust the paths and test each link after deployment.
+
+```html
+<footer>
+  <a href="/LICENSE" rel="license">Declaude Project License 1.2</a>
+  <a href="/RELEASE-SCHEDULE.md">Release Schedule</a>
+</footer>
+```
+
+### 5. Configure crawlers on your own hosts
+
+For a host dedicated to the covered project, merge these rules into its root `robots.txt`. On shared hosts, limit the paths to the material you control. Check each subdomain separately. Your website’s rules do not govern GitHub’s repository pages.
+
+The first three names come from [Anthropic’s crawler documentation](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler). The example also includes the two additional names listed by [MITNC](https://github.com/the-shop/mitnc/blob/main/README.md).
+
+```text
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Claude-User
+Disallow: /
+
+User-agent: Claude-SearchBot
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+```
+
+[Robots rules](https://www.rfc-editor.org/rfc/rfc9309.html#section-1) communicate preferences to cooperating crawlers. Follow §5 for access controls and document platform limitations.
